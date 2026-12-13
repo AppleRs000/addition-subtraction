@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>たし算・ひき算ひっ算 れんしゅう</title>
+<meta name="theme-color" content="#ff8a3d">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff7ea;color:#3a2f28;font-family:"UD デジタル 教科書体 N-R","UD Digi Kyokasho N-R","UD デジタル 教科書体 NK-R","UD Digi Kyokasho NK-R","BIZ UDPGothic",sans-serif}
+button,input{font-family:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+.screen{max-width:900px;margin:0 auto;padding:12px}
+.hidden{display:none!important}
+h1{text-align:center;font-size:1.6rem;margin:10px 0}
+h3{margin:6px 0;font-size:1rem}
+.card{background:#fff;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 3px 10px #0001}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chip{border:2px solid #ffc89c;background:#fff;border-radius:999px;padding:8px 14px;font-size:1rem}
+.chip.on{background:#ff8a3d;border-color:#ff8a3d;color:#fff}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:12px;font-size:1.1rem;background:#ff8a3d;color:#fff;margin-top:8px}
+.btn.big{font-size:1.5rem}
+.btn.blue{background:#3d8bff}.btn.gray{background:#8b8581}.btn.green{background:#2fa66a}.btn.danger{background:#d64545}
+.row2{display:flex;gap:8px}
+.topbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{background:#fff;border-radius:999px;padding:6px 12px;box-shadow:0 2px 6px #0001}
+.small,.tool{border:2px solid #ddd;background:#fff;border-radius:10px;padding:6px 10px}
+.tool.on{border-color:#ff8a3d;background:#fff0e3}
+.workarea{display:grid;grid-template-columns:1fr;gap:10px}
+.workarea .card{margin:6px 0}
+@media(min-width:700px){.workarea{grid-template-columns:1fr 1fr}}
+.formcard{text-align:center}
+table.hissan{margin:0 auto;border-collapse:collapse;font-size:2.2rem;line-height:1}
+.hissan td{width:48px;height:52px;text-align:center;padding:2px}
+.hissan tr.line td{border-bottom:4px solid #3a2f28}
+.cell,.memo{border:2px dashed #bbb;border-radius:8px;background:#fff;padding:0}
+.cell{width:44px;height:52px;font-size:2rem}
+.memo{width:40px;height:30px;font-size:1.1rem;color:#d64545}
+.cell.cur,.memo.cur{border:3px solid #3d8bff;background:#eaf3ff}
+.cell.ok{border-color:#2fa66a;background:#e8f8ef}
+.cell.ng{border-color:#d64545;background:#ffe5e5;color:#d64545}
+.note{font-size:.9rem;color:#7a6f68}
+.hintbox,.feedback{background:#fffbe0;border-radius:10px;padding:8px;margin-top:8px;text-align:left}
+.feedback{text-align:center;font-size:1.3rem}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+canvas{width:100%;aspect-ratio:16/10;border:2px solid #eee;border-radius:10px;touch-action:none;background:#fff}
+.numpad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.numpad button{font-size:1.6rem;padding:12px 0;border:0;border-radius:12px;background:#fff;box-shadow:0 3px 0 #d8cfc6}
+.numpad .fn{background:#ffe3cc}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions .btn{flex:1;min-width:130px}
+.stampbox{font-size:1.8rem;min-height:36px}
+table.list{width:100%;border-collapse:collapse;font-size:.95rem}
+.list td,.list th{border-bottom:1px solid #eee;padding:6px;text-align:center}
+#printSheet{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff;color:#000}
+  .noprint,#screen-print h1{display:none!important}
+  .screen{padding:0;max-width:none}
+  #printSheet{display:block}
+  .page{break-after:page}
+  .page:last-child{break-after:auto}
+  .phead{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:3mm;font-size:13pt}
+  .pgrid{display:grid;grid-template-columns:repeat(4,1fr)}
+  .pq{break-inside:avoid;height:48mm;padding-top:3mm}
+  .pq .hissan{font-size:18pt}
+  .pq .hissan td{width:8mm;height:9mm}
+  .pq .no{font-size:10pt}
+}
+</style>
+</head>
+<body>
+
+<section id="screen-home" class="screen">
+  <h1>➕➖ ひっ算 れんしゅう</h1>
+  <div class="card">
+    <h3>けいさん</h3><div class="chips" id="c-op"></div>
+    <h3>けた数</h3><div class="chips" id="c-type"></div>
+    <h3>もんだい数</h3><div class="chips" id="c-n"></div>
+    <h3>くり上がり・くり下がり</h3><div class="chips" id="c-carry"></div>
+    <h3>こたえあわせ</h3><div class="chips" id="c-mode"></div>
+    <h3>入力のじゅんばん</h3><div class="chips" id="c-dir"></div>
+    <h3>せいげん時間</h3><div class="chips" id="c-limit"></div>
+    <h3>こうかおん</h3><div class="chips" id="c-sound"></div>
+    <button id="btnStart" class="btn big">▶ スタート！</button>
+  </div>
+  <div class="card">
+    <button id="btnRetry" class="btn blue">📝 まちがえた問題だけ れんしゅう</button>
+    <div class="row2">
+      <button id="btnGoPrint" class="btn gray">🖨 プリントをつくる</button>
+      <button id="btnGoRecords" class="btn gray">📈 きろく</button>
+    </div>
+  </div>
+  <div class="card"><h3>🌟 スタンプちょう（まんてんで1こ）</h3><div id="stampBox" class="stampbox"></div></div>
+</section>
+
+<section id="screen-play" class="screen hidden">
+  <div class="topbar">
+    <button id="btnQuit" class="small">← やめる</button>
+    <span id="progress" class="pill"></span>
+    <span id="timer" class="pill"></span>
+    <span id="streak" class="pill hidden"></span>
+  </div>
+  <div class="workarea">
+    <div class="card formcard">
+      <div id="formHolder"></div>
+      <div class="note">上の小さいマスは、くり上がり・くり下がりのメモ（書かなくてもOK）</div>
+      <button id="btnHint" class="tool">💡 ヒント</button>
+      <div id="hintBox" class="hintbox hidden"></div>
+      <div id="feedback" class="feedback hidden"></div>
+    </div>
+    <div class="card">
+      <div class="tools">
+        <span>けいさんスペース</span>
+        <button class="tool on" data-tool="pen">✏️ くろ</button>
+        <button class="tool" data-tool="red">🖍 あか</button>
+        <button class="tool" data-tool="eraser">🧽 けす</button>
+        <button class="tool" data-tool="clear">🗑 ぜんぶ</button>
+      </div>
+      <canvas id="scratch" width="640" height="400"></canvas>
+    </div>
+  </div>
+  <div class="numpad" id="numpad"></div>
+  <div class="actions">
+    <button id="btnPrev" class="btn gray">◀ まえへ</button>
+    <button id="btnCheck" class="btn">○× こたえあわせ</button>
+    <button id="btnFix" class="btn green">✏️ 赤いところを なおす</button>
+    <button id="btnNext" class="btn blue">つぎへ ▶</button>
+  </div>
+</section>
+
+<section id="screen-result" class="screen hidden">
+  <h1>🎉 けっか</h1>
+  <div id="resultBody" class="card"></div>
+  <button class="btn gray goHome">← ホームへ</button>
+</section>
+
+<section id="screen-records" class="screen hidden">
+  <h1>📈 きろく</h1>
+  <div id="recordsBody" class="card"></div>
+  <button class="btn gray goHome">← ホームへ</button>
+  <button id="btnReset" class="btn danger">きろくを ぜんぶ けす</button>
+</section>
+
+<section id="screen-print" class="screen hidden">
+  <div class="noprint">
+    <h1>🖨 プリントをつくる</h1>
+    <div class="card">
+      <p class="note">ホームで選んだ「けいさん」「けた数」「くり上がり・くり下がり」で作ります。</p>
+      <h3>もんだい数</h3><div class="chips" id="c-pn"></div>
+      <label><input type="checkbox" id="chkAnswer" checked> 答えのページもつける</label>
+      <div class="row2">
+        <button id="btnRegen" class="btn gray">🔄 べつの問題にする</button>
+        <button id="btnPrint" class="btn">🖨 いんさつする</button>
+      </div>
+      <button class="btn gray goHome">← ホームへ</button>
+    </div>
+  </div>
+  <div id="printSheet"></div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'hissan-addsub-v1';
+let store = {set:{}, mistakes:[], best:{}, history:[], stamps:0};
+try { Object.assign(store, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} };
+
+const OPT = {
+  op:    [['+','たし算'],['-','ひき算'],['mix','まぜる']],
+  type:  [['22','2けたと2けた'],['32','3けたと2けた'],['33','3けたと3けた'],['44','4けたと4けた']],
+  n:     [[5,'5もん'],[10,'10もん'],[20,'20もん']],
+  carry: [['no','なし'],['yes','あり'],['mix','まぜる']],
+  mode:  [['each','1もんずつ'],['all','さいごにまとめて']],
+  dir:   [['ones','一のくらいから'],['big','大きいくらいから']],
+  limit: [[0,'なし'],[3,'3分'],[5,'5分'],[10,'10分']],
+  sound: [[1,'オン'],[0,'オフ']],
+  pn:    [[8,'8もん'],[12,'12もん'],[20,'20もん']]
+};
+const S = Object.assign({op:'+',type:'22',n:10,carry:'mix',mode:'each',dir:'ones',limit:0,sound:1,pn:12}, store.set);
+
+function chips(){
+  for (const k in OPT){
+    const box = $('c-'+k); box.innerHTML = '';
+    OPT[k].forEach(([v,label]) => {
+      const b = document.createElement('button');
+      b.className = 'chip' + (S[k]===v ? ' on' : '');
+      b.textContent = label;
+      b.onclick = () => { S[k]=v; store.set=S; save(); chips(); if(k==='pn') makePrint(); };
+      box.appendChild(b);
+    });
+  }
+}
+
+/* ---------- 問題づくり ---------- */
+const rand = (min,max) => Math.floor(Math.random()*(max-min+1))+min;
+const byDigits = d => rand(10**(d-1), 10**d-1);
+function hasCarry(a,b,op){
+  while (a>0 || b>0){
+    if (op==='+' ? a%10 + b%10 >= 10 : a%10 < b%10) return true;
+    a = Math.floor(a/10); b = Math.floor(b/10);
+  }
+  return false;
+}
+function makeOne(){
+  const op = S.op==='mix' ? (Math.random()<.5?'+':'-') : S.op;
+  const want = S.carry==='mix' ? null : S.carry==='yes';
+  for (;;){
+    const a = byDigits(+S.type[0]), b = byDigits(+S.type[1]);
+    if (op==='-' && a<=b) continue;
+    if (want!==null && hasCarry(a,b,op)!==want) continue;
+    return {a,b,op};
+  }
+}
+function makeList(n){
+  const list=[], seen=new Set();
+  while (list.length<n){
+    const q = makeOne(), k = q.a+q.op+q.b;
+    if (!seen.has(k)){ seen.add(k); list.push(q); }
+  }
+  return list;
+}
+const ans = q => q.op==='+' ? q.a+q.b : q.a-q.b;
+const sign = q => q.op==='+' ? '＋' : '−';
+const width = q => Math.max(String(q.a).length, String(q.b).length) + (q.op==='+'?1:0);
+const pad = (v,w) => String(v).padStart(w,' ').split('').map(c=>c.trim());
+
+/* ---------- 効果音 ---------- */
+let ac;
+function sound(ok){
+  if (!S.sound) return;
+  try {
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    (ok ? [660,880,1100] : [250,180]).forEach((f,i) => {
+      const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime+i*.12;
+      o.frequency.value=f; g.gain.setValueAtTime(.15,t); g.gain.exponentialRampToValueAtTime(.001,t+.2);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+.2);
+    });
+  } catch(e){}
+}
+
+/* ---------- 画面 ---------- */
+function show(name){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('hidden', s.id!=='screen-'+name));
+  if (name==='home'){
+    $('stampBox').textContent = store.stamps ? '🌟'.repeat(Math.min(store.stamps,100)) : 'まだありません';
+    $('btnRetry').disabled = !store.mistakes.length;
+    $('btnRetry').textContent = `📝 まちがえた問題だけ れんしゅう（${store.mistakes.length}もん）`;
+  }
+  scrollTo(0,0);
+}
+
+/* ---------- 出題 ---------- */
+let G=null, tick=null;
+function start(list, retry){
+  G = {i:0, streak:0, ms:0, since:Date.now(), retry,
+       key:[S.op,S.type,S.carry,list.length,S.mode].join('_'),
+       qs:list.map(q => ({...q, input:Array(width(q)).fill(''), memo:Array(width(q)).fill(''),
+                          checked:false, first:null, hints:0, cur:null}))};
+  clearInterval(tick); tick = setInterval(onTick, 250);
+  show('play'); render(); onTick();
+}
+const elapsed = () => G.ms + (G.since ? Date.now()-G.since : 0);
+const pause  = () => { if (G.since){ G.ms += Date.now()-G.since; G.since=null; } };
+const resume = () => { if (!G.since) G.since = Date.now(); };
+const fmt = ms => { const s=Math.floor(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+function onTick(){
+  const lim = S.limit*60000, e = elapsed();
+  $('timer').textContent = lim ? '⏳ のこり ' + fmt(Math.max(0,lim-e+999)) : '⏱ ' + fmt(e);
+  if (lim && e>=lim) finish(true);
+}
+const firstCur = q => ({row:'input', i: S.dir==='ones' ? q.input.length-1 : (q.op==='+'?1:0)});
+
+function render(){
+  const q = G.qs[G.i], w = q.input.length;
+  if (!q.cur) q.cur = firstCur(q);
+  const row = (arr, head, cls) => `<tr class="${cls||''}"><td>${head}</td>${arr.map(c=>`<td>${c}</td>`).join('')}</tr>`;
+  const right = expected(q);
+  const btn = (r,i) => {
+    let c = r==='input' ? 'cell' : 'memo';
+    if (q.checked && r==='input') c += q.input[i]===right[i] ? (right[i]?' ok':'') : ' ng';
+    else if (q.cur.row===r && q.cur.i===i) c += ' cur';
+    return `<button class="${c}" data-r="${r}" data-i="${i}">${q[r][i]}</button>`;
+  };
+  $('formHolder').innerHTML = '<table class="hissan">'
+    + row(q.memo.map((_,i)=>btn('memo',i)), '')
+    + row(pad(q.a,w), '')
+    + row(pad(q.b,w), sign(q), 'line')
+    + row(q.input.map((_,i)=>btn('input',i)), '')
+    + '</table>';
+  $('progress').textContent = `${G.i+1} / ${G.qs.length}もん`;
+  $('streak').textContent = `🔥 ${G.streak}れんぞく`;
+  $('streak').classList.toggle('hidden', G.streak<2);
+
+  const each = S.mode==='each', ok = q.input.join('|')===right.join('|'), last = G.i===G.qs.length-1;
+  $('btnPrev').classList.toggle('hidden', G.i===0);
+  $('btnCheck').classList.toggle('hidden', !each || q.checked);
+  $('btnFix').classList.toggle('hidden', !q.checked || ok);
+  $('btnNext').classList.toggle('hidden', each && q.first===null);
+  $('btnNext').textContent = last ? (each ? 'けっかを見る ▶' : '○× こたえあわせ') : 'つぎへ ▶';
+  $('btnHint').classList.toggle('hidden', !each);
+  const fb = $('feedback');
+  fb.classList.toggle('hidden', !q.checked);
+  fb.textContent = ok ? '⭕ せいかい！' : '❌ おしい！赤いマスを見なおそう';
+  const h = hints(q).slice(0,q.hints);
+  $('hintBox').classList.toggle('hidden', !h.length);
+  $('hintBox').innerHTML = h.join('<br>');
+}
+function expected(q){ return pad(ans(q), width(q)); }
+
+function hints(q){
+  const names=['一','十','百','千','一万'], A=String(q.a).split('').reverse(), B=String(q.b).split('').reverse();
+  const out=[]; let c=0;
+  for (let i=0;i<Math.max(A.length,B.length);i++){
+    const x=+(A[i]||0), y=+(B[i]||0), head=names[i]+'のくらい：';
+    if (q.op==='+'){
+      const s=x+y+c;
+      out.push(head + `${x}＋${y}${c?'＋くり上げた1':''}＝${s}` + (s>=10?`。${s%10}を書いて、1くり上げる`:''));
+      c = s>=10?1:0;
+    } else {
+      let t=x-c, pre = c?`1くり下げたので ${x===0?'9':t}。`:'', borrow=0;
+      if (t<0){ t=9; borrow=1; pre='0からは かせないので、上のくらいから くり下げて 9。'; }
+      else if (t<y){ pre += `${t}から${y}はひけないので、くり下げて ${t+10}。`; t+=10; borrow=1; }
+      const d=t-y, rest = Math.floor(ans(q)/10**i);
+      out.push(head + pre + `${t}−${y}＝${d}` + (rest===0 && i>0 ? '（先頭の0は書かない）':''));
+      c=borrow;
+    }
+  }
+  if (c && q.op==='+') out.push(names[Math.max(A.length,B.length)]+'のくらい：くり上げた1を書く');
+  return out;
+}
+
+function press(k){
+  const q=G.qs[G.i];
+  if (q.checked) return;
+  const {row,i}=q.cur, step = S.dir==='ones' ? -1 : 1;
+  const move = d => { q.cur={row:'input', i:Math.min(q.input.length-1, Math.max(0,i+d))}; };
+  if (k==='bs'){
+    if (q[row][i]) q[row][i] = row==='memo' ? q[row][i].slice(0,-1) : '';
+    else if (row==='input'){ move(-step); q.input[q.cur.i]=''; }
+  } else if (k==='next') move(step);
+  else if (row==='memo') q.memo[i] = (q.memo[i].length<2 ? q.memo[i] : '') + k;
+  else { q.input[i]=k; move(step); }
+  render();
+}
+
+function record(q){
+  const ok = q.input.join('|')===expected(q).join('|');
+  if (q.first===null){
+    q.first = ok;
+    G.streak = ok ? G.streak+1 : 0;
+    const same = m => m.a===q.a && m.b===q.b && m.op===q.op;
+    if (ok){ if (G.retry) store.mistakes = store.mistakes.filter(m=>!same(m)); }
+    else if (!store.mistakes.some(same)) store.mistakes.push({a:q.a,b:q.b,op:q.op});
+    save();
+  }
+  return ok;
+}
+function check(){
+  const q=G.qs[G.i];
+  if (!q.input.some(v=>v)) return;
+  q.checked=true; pause(); sound(record(q)); render();
+}
+function fix(){
+  const q=G.qs[G.i], right=expected(q);
+  const wrong = q.input.map((v,i)=> v!==right[i] ? i : -1).filter(i=>i>=0);
+  wrong.forEach(i=>q.input[i]='');
+  q.checked=false; q.cur={row:'input', i: S.dir==='ones' ? wrong[wrong.length-1] : wrong[0]};
+  resume(); render();
+}
+function go(d){
+  if (d>0 && G.i===G.qs.length-1) return finish(false);
+  G.i+=d; resume(); clearCanvas(); render();
+}
+
+function finish(timeUp){
+  clearInterval(tick); pause();
+  if (S.mode==='all') G.qs.forEach(record);
+  const n=G.qs.length, score=G.qs.filter(q=>q.first).length, perfect=score===n;
+  let best='';
+  if (perfect){
+    store.stamps++;
+    if (!G.retry){
+      if (!store.best[G.key] || G.ms<store.best[G.key]){ store.best[G.key]=G.ms; best='🏆 ベストタイム こうしん！'; }
+      else best='ベストタイム：'+fmt(store.best[G.key]);
+    }
+  }
+  const label = G.retry ? 'なおし れんしゅう' : OPT.op.find(o=>o[0]===S.op)[1]+' '+OPT.type.find(o=>o[0]===S.type)[1];
+  store.history.unshift({d:new Date().toLocaleDateString('ja-JP'), label, score, n, t:fmt(G.ms)});
+  store.history = store.history.slice(0,30); save();
+  const wrong = G.qs.filter(q=>!q.first).map(q=>`<tr><td>${q.a} ${sign(q)} ${q.b}</td><td>答え ${ans(q)}</td><td>あなた ${q.input.join('')||'—'}</td></tr>`).join('');
+  $('resultBody').innerHTML = `${timeUp?'<h3>⌛ じかんです</h3>':''}<h1>${n}もん中 ${score}もん せいかい</h1>
+    <p style="text-align:center;font-size:1.3rem">タイム ${fmt(G.ms)}<br>${perfect?'💯 まんてん！スタンプ ゲット🌟<br>'+best:'つぎは まんてんを めざそう！'}</p>
+    ${wrong?'<h3>まちがえた問題</h3><table class="list">'+wrong+'</table>':''}`;
+  if (perfect) sound(true);
+  show('result');
+}
+
+/* ---------- 記録 ---------- */
+function records(){
+  $('recordsBody').innerHTML = store.history.length
+    ? '<table class="list"><tr><th>日</th><th>内よう</th><th>せいかい</th><th>タイム</th></tr>'
+      + store.history.map(h=>`<tr><td>${h.d}</td><td>${h.label}</td><td>${h.score}/${h.n}</td><td>${h.t}</td></tr>`).join('') + '</table>'
+    : 'まだ きろくが ありません';
+  show('records');
+}
+
+/* ---------- 印刷 ---------- */
+function makePrint(){
+  const list = makeList(S.pn);
+  const page = showAns => `<div class="page"><div class="phead"><span>ひっ算プリント${showAns?'（答え）':''}</span><span>　年　組　名前（　　　　　　　　）</span></div><div class="pgrid">` +
+    list.map((q,i)=>{
+      const w=width(q), tr=(arr,head,cls)=>`<tr class="${cls||''}"><td>${head}</td>${arr.map(c=>`<td>${c}</td>`).join('')}</tr>`;
+      return `<div class="pq"><div class="no">(${i+1})</div><table class="hissan">${tr(pad(q.a,w),'')}${tr(pad(q.b,w),sign(q),'line')}${tr(showAns?pad(ans(q),w):Array(w).fill(''),'')}</table></div>`;
+    }).join('') + '</div></div>';
+  $('printSheet').innerHTML = page(false) + ($('chkAnswer').checked ? page(true) : '');
+}
+
+/* ---------- 計算スペース ---------- */
+const cv=$('scratch'), cx=cv.getContext('2d');
+let tool='pen', last=null;
+const clearCanvas = () => cx.clearRect(0,0,cv.width,cv.height);
+const pos = e => { const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width, (e.clientY-r.top)*cv.height/r.height]; };
+function line(p,q){
+  cx.globalCompositeOperation = tool==='eraser' ? 'destination-out' : 'source-over';
+  cx.strokeStyle = tool==='red' ? '#d64545' : '#222';
+  cx.lineWidth = tool==='eraser' ? 36 : 4; cx.lineCap='round';
+  cx.beginPath(); cx.moveTo(...p); cx.lineTo(...q); cx.stroke();
+}
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); last=pos(e); line(last,last); };
+cv.onpointermove = e => { if(last){ const p=pos(e); line(last,p); last=p; } };
+cv.onpointerup = cv.onpointercancel = () => last=null;
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => {
+  if (b.dataset.tool==='clear') return clearCanvas();
+  tool=b.dataset.tool;
+  document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on', x===b));
+});
+
+/* ---------- ボタン ---------- */
+['1','2','3','4','5','bs','6','7','8','9','0','next'].forEach(k=>{
+  const b=document.createElement('button');
+  b.textContent = k==='bs'?'⌫':k==='next'?'→':k;
+  if (k==='bs'||k==='next') b.className='fn';
+  b.onclick=()=>press(k); $('numpad').appendChild(b);
+});
+document.addEventListener('keydown', e=>{
+  if ($('screen-play').classList.contains('hidden')) return;
+  if (/^[0-9]$/.test(e.key)) press(e.key);
+  else if (e.key==='Backspace') press('bs');
+});
+$('formHolder').onclick = e => {
+  const b=e.target.closest('button'), q=G.qs[G.i];
+  if (b && !q.checked){ q.cur={row:b.dataset.r, i:+b.dataset.i}; render(); }
+};
+$('btnStart').onclick = () => start(makeList(S.n), false);
+$('btnRetry').onclick = () => start(store.mistakes.slice(0,20), true);
+$('btnQuit').onclick = () => { if (confirm('やめて ホームにもどる？')){ clearInterval(tick); clearCanvas(); show('home'); } };
+$('btnHint').onclick = () => { G.qs[G.i].hints++; render(); };
+$('btnCheck').onclick = check;
+$('btnFix').onclick = fix;
+$('btnPrev').onclick = () => go(-1);
+$('btnNext').onclick = () => go(1);
+$('btnGoRecords').onclick = records;
+$('btnReset').onclick = () => { if (confirm('きろくを ぜんぶ けしますか？')){ Object.assign(store,{mistakes:[],best:{},history:[],stamps:0}); save(); records(); } };
+$('btnGoPrint').onclick = () => { show('print'); makePrint(); };
+$('btnRegen').onclick = makePrint;
+$('chkAnswer').onchange = makePrint;
+$('btnPrint').onclick = () => print();
+document.querySelectorAll('.goHome').forEach(b => b.onclick = () => show('home'));
+$('btnStart').addEventListener('click', clearCanvas);
+
+chips(); show('home');
+</script>
+</body>
+</html>
