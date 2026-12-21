@@ -52,6 +52,17 @@ canvas{width:100%;aspect-ratio:16/10;border:2px solid #eee;border-radius:10px;to
 .stampbox{font-size:1.8rem;min-height:36px}
 table.list{width:100%;border-collapse:collapse;font-size:.95rem}
 .list td,.list th{border-bottom:1px solid #eee;padding:6px;text-align:center}
+#pdfov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#pdfov .box{background:#fff7ea;color:#3a2f28;border-radius:18px;padding:20px 16px;max-width:360px;width:100%;text-align:center}
+#pdfov .box p{margin:6px 0 14px;font-weight:bold;line-height:1.6}
+#pdfwork{position:absolute;left:0;top:0;z-index:-1;width:703px;background:#fff;color:#000}
+#pdfwork .phead{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:3mm;font-size:13pt}
+#pdfwork .pgrid{display:grid;grid-template-columns:repeat(4,1fr)}
+#pdfwork .pq{height:48mm;padding-top:3mm}
+#pdfwork .pq .hissan{font-size:18pt}
+#pdfwork .pq .hissan td{width:8mm;height:9mm}
+#pdfwork .pq .no{font-size:10pt}
+@media print{#pdfov,#pdfwork{display:none!important}}
 #printSheet{display:none}
 @media print{
   @page{size:A4 portrait;margin:12mm}
@@ -417,6 +428,72 @@ function makePrint(){
   $('printSheet').innerHTML = page(false) + ($('chkAnswer').checked ? page(true) : '');
 }
 
+/* ---------- ホーム画面のアプリで印刷（PDFを作って共有画面の「プリント」へ） ---------- */
+const isHomeApp = () => navigator.standalone === true ||
+  (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || /[?&]pdf=1/.test(location.search);
+function printNow(){ if (isHomeApp()) makePdf(); else window.print(); }
+const loadJs = src => new Promise((ok, ng) => {
+  const e = document.createElement('script');
+  e.src = src; e.onload = ok; e.onerror = () => ng(new Error('load ' + src));
+  document.head.appendChild(e);
+});
+let pdfFile = null;
+function pdfOverlay(lines, buttons){
+  let o = $('pdfov');
+  if (!o){ o = document.createElement('div'); o.id = 'pdfov'; document.body.appendChild(o); }
+  o.innerHTML = '';
+  const box = document.createElement('div'); box.className = 'box';
+  const p = document.createElement('p');
+  lines.forEach((t, i) => { if (i) p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(t)); });
+  box.appendChild(p);
+  buttons.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = 'btn ' + b[1]; btn.textContent = b[0]; btn.onclick = b[2];
+    box.appendChild(btn);
+  });
+  o.appendChild(box); o.style.display = 'flex';
+}
+function pdfClose(){ const o = $('pdfov'); if (o) o.style.display = 'none'; }
+async function makePdf(){
+  pdfOverlay(['プリントを つくっています…', '少し まってね'], []);
+  const work = document.createElement('div'); work.id = 'pdfwork';
+  try {
+    if (!window.html2canvas) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    if (!window.jspdf) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const pages = [...document.querySelectorAll('#printSheet .page')];
+    if (!pages.length) throw new Error('no pages');
+    window.scrollTo(0, 0);
+    pages.forEach(pg => work.appendChild(pg.cloneNode(true)));
+    document.body.appendChild(work);
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const els = [...work.querySelectorAll('.page')];
+    for (let i = 0; i < els.length; i++){
+      const cv = await html2canvas(els[i], { scale: 2, backgroundColor: '#ffffff', useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 900 });
+      let w = 186, h = 186 * cv.height / cv.width;
+      if (h > 273){ h = 273; w = 273 * cv.width / cv.height; }
+      if (i) pdf.addPage();
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 12, 12, w, h);
+    }
+    work.remove();
+    pdfFile = new File([pdf.output('blob')], 'hissan-print.pdf', { type: 'application/pdf' });
+    pdfOverlay(['プリントが できました！', 'つぎの 画面で「プリント」を えらんでね'],
+      [['プリント画面を 開く', 'green', pdfOpen], ['とじる', 'gray', pdfClose]]);
+  } catch (e) {
+    work.remove();
+    pdfOverlay(['プリントを つくれませんでした。', 'ネットに つながっているか、たしかめてね。', '（Safariで 開くと、そのまま 印刷できます）'],
+      [['とじる', 'gray', pdfClose]]);
+  }
+}
+async function pdfOpen(){
+  if (!pdfFile) return;
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [pdfFile] })){ await navigator.share({ files: [pdfFile] }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const url = URL.createObjectURL(pdfFile);
+  if (!window.open(url, '_blank')) location.href = url;
+}
+
 /* ---------- 計算スペース ---------- */
 const cv=$('scratch'), cx=cv.getContext('2d');
 let tool='pen', last=null;
@@ -466,7 +543,7 @@ $('btnReset').onclick = () => { if (confirm('きろくを ぜんぶ けします
 $('btnGoPrint').onclick = () => { show('print'); makePrint(); };
 $('btnRegen').onclick = makePrint;
 $('chkAnswer').onchange = makePrint;
-$('btnPrint').onclick = () => print();
+$('btnPrint').onclick = printNow;
 document.querySelectorAll('.goHome').forEach(b => b.onclick = () => show('home'));
 $('btnStart').addEventListener('click', clearCanvas);
 
